@@ -12,12 +12,13 @@ Package manager is **bun** (`bun.lock`); don't mix in other managers locally.
 
 - `bun dev` — dev server (`next dev -H 0.0.0.0 --turbopack`, port 3000)
 - `bun run build` / `bun start` — production build / serve
-- `bunx tsc --noEmit` — type check. This is the only working static check: `bun run lint` (`bunx tsc --noEmit && next lint`) fails on its second half because `next lint` was removed in Next 16, and `bunx eslint src` crashes on the `FlatCompat` config ("Converting circular structure to JSON").
+- `bun run lint` — `bunx tsc --noEmit && eslint .` (type check, then ESLint). `next lint` no longer exists in Next 16, so ESLint is invoked directly.
+- `bunx biome lint src` — Biome's linter, a separate check not wired into `bun run lint`. It currently reports one existing error (`noArrayIndexKey` in `src/app/page.tsx`).
 - `bun run format` — `bunx biome format --write`
 
-There is no test runner; verify changes with `bunx tsc --noEmit` and `bun run build` (both routes prerender as static).
+There is no test runner; verify changes with `bun run lint` and `bun run build` (both routes prerender as static).
 
-There is no `.gitignore`, so `node_modules/` and `.next/` show up as untracked — stage files by name, never `git add -A`. Installing and building also rewrite tracked files (`bun.lock`, `next-env.d.ts`, `tsconfig.tsbuildinfo`); don't commit that churn unless dependencies actually changed.
+Installing and building can rewrite tracked files (`bun.lock`, `next-env.d.ts`); don't commit that churn unless dependencies actually changed.
 
 ## Architecture
 
@@ -36,5 +37,4 @@ Pages are styled with Tailwind arbitrary hex values (`bg-[#141414]`, `text-[#d4a
 - `tsconfig.json` sets `jsxImportSource` to `same-runtime/dist` (the `same-runtime` dependency from the Same scaffolding). Keep it unless deliberately removing both together.
 - Remote images must be allowed in `netlify.toml` `[images] remote_images` (currently Unsplash and `same-assets.com`); the favicon in `layout.tsx` also points at `ext.same-assets.com`.
 - Netlify builds with npm (no `package-lock.json`), so production resolves dependencies from the `package.json` ranges, not `bun.lock`.
-- Lint config is split: ESLint (`eslint.config.mjs`, next/core-web-vitals + next/typescript) is what `bun run lint` is meant to run (currently broken, see Commands); Biome (`biome.json`, double quotes, space indent, scoped to `src/**/*.{ts,tsx}`) is used for formatting. Several a11y rules are intentionally off in both.
-- `tsconfig.tsbuildinfo` is committed.
+- Lint config is split: ESLint (`eslint.config.mjs`, importing the flat configs `eslint-config-next/core-web-vitals` and `/typescript` directly — don't wrap them in `FlatCompat`, which crashes) is what `bun run lint` runs; Biome (`biome.json`, double quotes, space indent, scoped to `src/**/*.{ts,tsx}`) is used for formatting. Several a11y rules are intentionally off in both.
