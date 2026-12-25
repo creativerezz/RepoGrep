@@ -74,9 +74,9 @@ function SidebarLines({ side }: { side: "left" | "right" }) {
     <div
       className={`hidden lg:flex fixed top-24 ${side === "left" ? "left-8" : "right-8"} flex-col gap-3 opacity-30`}
     >
-      {widths.map((width, i) => (
+      {widths.map((width) => (
         <div
-          key={i}
+          key={width}
           className="h-[1px] bg-[#484338]"
           style={{ width: `${width}px` }}
         />
